@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Crypto Bot</title>
+</head>
+<body>
+  <h1>Crypto Bot</h1>
+  <h2 id="price">Loading...</h2>
+  <h3 id="portfolio"></h3>
+
+  <script>
+    let cash = 10000;
+    let btc = 0;
+    let history = [];
+
+    function getSignal(prices) {
+      if (prices.length < 5) return "HOLD";
+
+      const avg = prices.slice(-5).reduce((a,b)=>a+b,0)/5;
+      const last = prices[prices.length-1];
+
+      if (last < avg * 0.98) return "BUY";
+      if (last > avg * 1.02) return "SELL";
+      return "HOLD";
+    }
+
+    async function update() {
+      const res = await fetch(
+        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+      );
+      const data = await res.json();
+      const price = data.bitcoin.usd;
+
+      history.push(price);
+      history = history.slice(-50);
+
+      const signal = getSignal(history);
+
+      if (signal === "BUY" && cash > 100) {
+        const amount = cash * 0.1;
+        btc += amount / price;
+        cash -= amount;
+      }
+
+      if (signal === "SELL" && btc > 0) {
+        cash += btc * price;
+        btc = 0;
+      }
+
+      document.getElementById("price").innerText = "BTC: $" + price;
+      document.getElementById("portfolio").innerText =
+        "Cash: $" + cash.toFixed(2) +
+        " | BTC: " + btc.toFixed(4);
+    }
+
+    setInterval(update, 5000);
+  </script>
+</body>
+</html>
